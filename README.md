@@ -122,116 +122,23 @@ It creates a sample workspace and project. **The password is public**, so use it
 
 ## Screenshots
 
-> Some shots still show the earlier Maintain look (Windows demo paths, old logo). A fresh set is
-> tracked in the issue list (BT-10).
+Fresh from v0.1.0, in the Chinese interface and the soft daylight theme.
 
-### Project overview
+### Home — everything in the workspace at a glance
+
+![Home](docs/screenshots/home.png)
+
+### Project overview — vision, progress, stack and releases
 
 ![Project overview](docs/screenshots/overview.png)
 
-### All issues
-
-![All issues](docs/screenshots/issues.png)
-
-### Planning
-
-![Planning](docs/screenshots/planning.png)
-
-### Roadmap
-
-![Roadmap](docs/screenshots/roadmap.png)
-
-### Insights
-
-![Insights](docs/screenshots/insights.png)
-
-### To do
-
-![To do](docs/screenshots/todo.png)
-
-### Features
-
-![Features](docs/screenshots/features.png)
-
-### Errors
-
-![Errors](docs/screenshots/errors.png)
-
-### Security
-
-![Security](docs/screenshots/security.png)
-
-### Tech debt
-
-![Tech debt](docs/screenshots/debt.png)
-
-### Releases
-
-![Releases](docs/screenshots/releases.png)
-
-### Changelog
-
-![Changelog](docs/screenshots/changelog.png)
-
-### Workbench
+### Workbench — chat with AI across projects, with the plush mascot
 
 ![Workbench](docs/screenshots/workbench.png)
 
-### Project chat
+### Preferences — theme and language switches
 
-![Project chat](docs/screenshots/chat.png)
-
-### Agents
-
-![Agents](docs/screenshots/agents.png)
-
-### Automations
-
-![Automations](docs/screenshots/automations.png)
-
-### Ask your project
-
-![Ask your project](docs/screenshots/ask.png)
-
-### Documents
-
-![Documents](docs/screenshots/documents.png)
-
-### Files
-
-![Files](docs/screenshots/files.png)
-
-### Assets
-
-![Assets](docs/screenshots/assets.png)
-
-### Stack and features
-
-![Stack and features](docs/screenshots/stack.png)
-
-### Marketing
-
-![Marketing](docs/screenshots/marketing.png)
-
-### Marketing planner
-
-![Marketing planner](docs/screenshots/marketing-planner.png)
-
-### Launch list
-
-![Launch list](docs/screenshots/launch-list.png)
-
-### Inbox
-
-![Inbox](docs/screenshots/inbox.png)
-
-### Workspace settings
-
-![Workspace settings](docs/screenshots/settings.png)
-
-### On a phone
-
-<img src="docs/screenshots/phone.png" alt="Phone view" width="300">
+![Preferences](docs/screenshots/preferences.png)
 
 ## AI setup (all optional)
 
