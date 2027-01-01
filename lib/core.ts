@@ -2,6 +2,7 @@ import { existsSync, realpathSync, statSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FORMATS, recordViews, STAGES, startTracker, today, videoId } from "./youtube.ts";
+import { CHECKLIST_CADENCES, CHECKLIST_KINDS, isValidPeriod, periodOf, streakOf } from "./checklists.ts";
 import { checklist, docNames, readDoc } from "./launch.ts";
 import { notice, triage } from "./ollama.ts";
 import { all, get, run, tx } from "./db.ts";
@@ -501,6 +502,81 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
     log(ctx, p.id, `added a launch point "${a.title}"`);
     return { key: `own:${id}` };
   },
+  list_checklists: (ctx, a) => {
+    const p = project(ctx, a.project_id);
+    const at = date(a.date, "date") || today();
+    const where = ["c.project_id=?"];
+    const params: any[] = [p.id];
+    if (a.kind) { where.push("c.kind=?"); params.push(oneOf(a.kind, CHECKLIST_KINDS, "kind")); }
+    if (a.cadence) { where.push("c.cadence=?"); params.push(oneOf(a.cadence, CHECKLIST_CADENCES, "cadence")); }
+    if (a.phase !== undefined && a.phase !== "") { where.push("c.phase=?"); params.push(String(a.phase).trim()); }
+    const rows = all<any>(`SELECT c.*, CASE WHEN i.id IS NULL THEN NULL ELSE p.key || '-' || i.num END AS issue_ref
+      FROM checklists c JOIN projects p ON p.id=c.project_id LEFT JOIN issues i ON i.id=c.issue_id
+      WHERE ${where.join(" AND ")} ORDER BY c.kind, c.phase, c.cadence, c.rank, c.id`, ...params);
+    if (!rows.length) return [];
+    const tickMap = new Map<number, { period: string; source: string; note: string; created: string }[]>();
+    const placeholders = rows.map(() => "?").join(",");
+    for (const t of all<any>(`SELECT item_id, period, source, note, created FROM checklist_ticks WHERE item_id IN (${placeholders}) ORDER BY period DESC`, ...rows.map((r) => r.id))) {
+      const list = tickMap.get(t.item_id) ?? [];
+      list.push({ period: t.period, source: t.source, note: t.note, created: t.created });
+      tickMap.set(t.item_id, list);
+    }
+    return rows.map((r) => {
+      const ticks = tickMap.get(r.id) ?? [];
+      const period = periodOf(r.cadence, at);
+      const set = new Set(ticks.map((t) => t.period));
+      return { ...r, period, done: set.has(period), streak: streakOf(r.cadence, set, period), ticks: ticks.slice(0, 30) };
+    });
+  },
+  add_checklist_item: (ctx, a) => {
+    const p = project(ctx, a.project_id);
+    const kind = a.kind === undefined || a.kind === "" ? "roadmap" : oneOf(a.kind, CHECKLIST_KINDS, "kind");
+    const title = str(a.title, "Title", 300);
+    const notes = String(a.notes ?? "").slice(0, 5000);
+    const phase = String(a.phase ?? "").trim().slice(0, 80);
+    const cadence = kind === "ops"
+      ? (a.cadence === undefined || a.cadence === "" ? "daily" : oneOf(a.cadence, CHECKLIST_CADENCES, "cadence"))
+      : (a.cadence ? (() => { throw new AppError("cadence is only valid for ops items"); })() : "");
+    const issueId = a.issue_id ? Number(a.issue_id) : null;
+    if (issueId && !get("SELECT 1 FROM issues WHERE id=? AND project_id=?", issueId, p.id)) throw new AppError("issue_id must belong to this project");
+    const rank = Number.isInteger(Number(a.rank)) ? Number(a.rank) : 0;
+    const id = Number(run("INSERT INTO checklists(project_id,kind,title,notes,phase,cadence,issue_id,rank) VALUES(?,?,?,?,?,?,?,?)",
+      p.id, kind, title, notes, phase, cadence, issueId, rank).lastInsertRowid);
+    log(ctx, p.id, `added ${kind} checklist item "${title}"`);
+    return { id, kind, title, phase, cadence };
+  },
+  tick_checklist: (ctx, a) => {
+    const item = owned(ctx, "checklists", a.id) as any;
+    const at = date(a.date, "date") || today();
+    const period = a.period ? String(a.period).trim() : periodOf(item.cadence, at);
+    if (!isValidPeriod(item.cadence, period)) throw new AppError(`Invalid period "${period}" for cadence "${item.cadence || "once"}"`);
+    const note = String(a.note ?? "").slice(0, 1000);
+    const existed = !!get("SELECT 1 FROM checklist_ticks WHERE item_id=? AND period=?", item.id, period);
+    run(`INSERT INTO checklist_ticks(item_id,period,user_id,source,note) VALUES(?,?,?,?,?)
+      ON CONFLICT(item_id,period) DO UPDATE SET note=CASE WHEN excluded.note<>'' THEN excluded.note ELSE checklist_ticks.note END`,
+      item.id, period, ctx.user.id, ctx.source, note);
+    if (period === "once") run("UPDATE checklists SET done_at=CASE WHEN done_at='' THEN CURRENT_TIMESTAMP ELSE done_at END WHERE id=?", item.id);
+    if (!existed) log(ctx, item.project_id, `ticked checklist "${item.title}" (${period})`);
+    const set = new Set(all<{ period: string }>("SELECT period FROM checklist_ticks WHERE item_id=?", item.id).map((r) => r.period));
+    return { ok: true, id: item.id, period, done: true, streak: streakOf(item.cadence, set, periodOf(item.cadence, at)) };
+  },
+  untick_checklist: (ctx, a) => {
+    const item = owned(ctx, "checklists", a.id) as any;
+    const at = date(a.date, "date") || today();
+    const period = a.period ? String(a.period).trim() : periodOf(item.cadence, at);
+    if (!isValidPeriod(item.cadence, period)) throw new AppError(`Invalid period "${period}" for cadence "${item.cadence || "once"}"`);
+    const res = run("DELETE FROM checklist_ticks WHERE item_id=? AND period=?", item.id, period);
+    if (period === "once") run("UPDATE checklists SET done_at='' WHERE id=?", item.id);
+    if (res.changes > 0) log(ctx, item.project_id, `unticked checklist "${item.title}" (${period})`);
+    const set = new Set(all<{ period: string }>("SELECT period FROM checklist_ticks WHERE item_id=?", item.id).map((r) => r.period));
+    return { ok: true, id: item.id, period, done: false, streak: streakOf(item.cadence, set, periodOf(item.cadence, at)) };
+  },
+  delete_checklist_item: (ctx, a) => {
+    const item = owned(ctx, "checklists", a.id) as any;
+    drop("checklists", item.id);
+    log(ctx, item.project_id, `deleted checklist item "${item.title}"`);
+    return { ok: true };
+  },
   launch_docs: (ctx, a) => (project(ctx, a.project_id), docNames()),
   launch_doc: (ctx, a) => {
     project(ctx, a.project_id);
@@ -842,10 +918,10 @@ function scoped(ctx: Ctx, table: "documents" | "views" | "automations", a: Args,
 }
 
 /** Loads a row and checks the caller belongs to its workspace. */
-function owned(ctx: Ctx, table: "milestones" | "documents" | "views" | "automations" | "releases" | "attachments" | "videos" | "marketing" | "agents" | "facts" | "ai_automations", id: unknown) {
+function owned(ctx: Ctx, table: "milestones" | "documents" | "views" | "automations" | "releases" | "attachments" | "videos" | "marketing" | "agents" | "facts" | "ai_automations" | "checklists", id: unknown) {
   const row = get(`SELECT * FROM ${table} WHERE id=?`, Number(id));
   if (!row || (ctx.only && row.project_id !== ctx.only)) throw new AppError("Not found", 404);
-  if (table === "milestones" || table === "releases" || table === "attachments" || table === "videos" || table === "marketing" || table === "agents" || table === "facts" || table === "ai_automations") project(ctx, row.project_id);
+  if (table === "milestones" || table === "releases" || table === "attachments" || table === "videos" || table === "marketing" || table === "agents" || table === "facts" || table === "ai_automations" || table === "checklists") project(ctx, row.project_id);
   else role(ctx, row.workspace_id);
   return row;
 }
@@ -921,6 +997,11 @@ export const TOOLS = [
   tool("save_marketing", "Create (project_id, title) or change (id) a marketing item", { id: n, project_id: n, kind: { type: "string", enum: MARKETING_KINDS }, title: s, channel: s, status: { type: "string", enum: MARKETING_STATUSES }, date: s, budget: n, spent: n, reach: n, clicks: n, conversions: n, url: s, notes: s, extra: { type: "string", description: "subreddit, hashtags, tags or preview text, depending on the channel" } }),
   tool("launch_checklist", "The project's pre-launch checklist: key, category, title, done", { project_id: n, status: { type: "string", enum: ["all", "open", "done"] }, category: s }, ["project_id"]),
   tool("add_launch_point", "Add your own point to a project's launch checklist", { project_id: n, title: s, category: s, detail: s }, ["project_id", "title"]),
+  tool("list_checklists", "List a project's roadmap and recurring ops checklist items with current period status, streak and recent tick history", { project_id: n, kind: { type: "string", enum: CHECKLIST_KINDS }, cadence: { type: "string", enum: CHECKLIST_CADENCES }, phase: s, date: { type: "string", description: "YYYY-MM-DD, defaults to today" } }, ["project_id"]),
+  tool("add_checklist_item", "Add a roadmap or ops checklist item to a project", { project_id: n, kind: { type: "string", enum: CHECKLIST_KINDS }, title: s, phase: s, cadence: { type: "string", enum: CHECKLIST_CADENCES }, notes: s, issue_id: n, rank: n }, ["project_id", "title"]),
+  tool("tick_checklist", "Tick a checklist item for its current period (or an explicit period/date)", { id: n, period: s, date: { type: "string", description: "YYYY-MM-DD" }, note: s }, ["id"]),
+  tool("untick_checklist", "Untick a checklist item for its current period (or an explicit period/date)", { id: n, period: s, date: { type: "string", description: "YYYY-MM-DD" } }, ["id"]),
+  tool("delete_checklist_item", "Delete a checklist item and its tick history", { id: n }, ["id"]),
   tool("move_issue", "Put an issue into a status, before another issue or last", { id: n, status: { type: "string", enum: STATUSES }, before_id: n }, ["id"]),
   tool("import_issues", "Add many issues at once; titles already there are skipped", { project_id: n, issues: { type: "array", items: { type: "object" } } }, ["project_id", "issues"]),
   tool("update_workspace", "Rename a workspace or set its icon", { workspace_id: n, name: s, icon: s }, ["workspace_id"]),

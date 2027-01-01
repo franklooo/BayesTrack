@@ -562,3 +562,73 @@ test("project abbreviation", () => {
   const row = (call(a, "list_issues", { project_id: bq.id }) as any[]).find((x: any) => x.id === done.id);
   assert.ok(row.done_at, "done_at is set when created as done");
 });
+
+test("project checklists: roadmap, recurring ops, streak, isolation and scoped tokens", async () => {
+  const { isoWeek, periodOf, prevPeriod } = await import("../lib/checklists.ts");
+  const { scopeArgs } = await import("../lib/scope.ts");
+  assert.equal(isoWeek("2027-01-01"), "2026-W53");
+  assert.equal(isoWeek("2027-01-04"), "2027-W01");
+  assert.equal(prevPeriod("weekly", "2027-W01"), "2026-W53");
+  assert.equal(prevPeriod("monthly", "2027-01"), "2026-12");
+  assert.equal(periodOf("adhoc", "2027-01-01"), "once");
+
+  const ws = call(a, "create_workspace", { name: "Chk" }) as any;
+  const p = call(a, "create_project", { workspace_id: ws.id, name: "OpsApp", folder: os.tmpdir() }) as any;
+  const other = call(a, "create_project", { workspace_id: ws.id, name: "OtherOps", folder: os.tmpdir() }) as any;
+  const linked = call(a, "create_issue", { project_id: p.id, title: "Wire up UI" }) as any;
+
+  // Roadmap item validation & tick/untick
+  assert.throws(() => callTool(a, "add_checklist_item", { project_id: p.id, kind: "roadmap", title: "Bad", cadence: "daily" }), /cadence/);
+  assert.throws(() => callTool(a, "add_checklist_item", { project_id: p.id, kind: "ops", title: "Bad", cadence: "yearly" }), /cadence/);
+  const rm = callTool(a, "add_checklist_item", { project_id: p.id, kind: "roadmap", phase: "Now", title: "Ship backend", issue_id: linked.id }) as any;
+  assert.deepEqual([rm.kind, rm.phase, rm.cadence], ["roadmap", "Now", ""]);
+  assert.equal((callTool(a, "tick_checklist", { id: rm.id, note: "merged" }) as any).period, "once");
+  // Re-ticking is idempotent and keeps done_at
+  callTool(a, "tick_checklist", { id: rm.id });
+  const [rmRow] = callTool(a, "list_checklists", { project_id: p.id, kind: "roadmap" }) as any[];
+  assert.equal(rmRow.done, true);
+  assert.equal(rmRow.issue_ref, linked.ref);
+  assert.ok(rmRow.done_at);
+  assert.equal(rmRow.ticks.length, 1);
+  assert.equal(rmRow.ticks[0].note, "merged");
+  callTool(a, "untick_checklist", { id: rm.id });
+  const [rmUnticked] = callTool(a, "list_checklists", { project_id: p.id, kind: "roadmap" }) as any[];
+  assert.equal(rmUnticked.done, false);
+  assert.equal(rmUnticked.done_at, "");
+
+  // Daily ops: auto-reset across dates + streak calculation
+  const daily = callTool(a, "add_checklist_item", { project_id: p.id, kind: "ops", title: "Backup check" }) as any;
+  assert.equal(daily.cadence, "daily");
+  assert.throws(() => callTool(a, "tick_checklist", { id: daily.id, period: "2027-01" }), /Invalid period/);
+  callTool(a, "tick_checklist", { id: daily.id, date: "2027-01-01" });
+  callTool(a, "tick_checklist", { id: daily.id, date: "2027-01-02" });
+  const tick3 = callTool(a, "tick_checklist", { id: daily.id, date: "2027-01-03" }) as any;
+  assert.equal(tick3.streak, 3);
+  // Next day (2027-01-04) not ticked yet -> done=false (auto-reset), active streak still 3
+  const [day4] = callTool(a, "list_checklists", { project_id: p.id, kind: "ops", date: "2027-01-04" }) as any[];
+  assert.deepEqual([day4.period, day4.done, day4.streak, day4.ticks.length], ["2027-01-04", false, 3, 3]);
+  // Two days later (2027-01-05) -> streak resets to 0
+  const [day5] = callTool(a, "list_checklists", { project_id: p.id, kind: "ops", date: "2027-01-05" }) as any[];
+  assert.deepEqual([day5.done, day5.streak], [false, 0]);
+
+  // Weekly & monthly ops
+  const weekly = callTool(a, "add_checklist_item", { project_id: p.id, kind: "ops", cadence: "weekly", title: "Rotate token" }) as any;
+  callTool(a, "tick_checklist", { id: weekly.id, period: "2026-W53" });
+  assert.equal((callTool(a, "tick_checklist", { id: weekly.id, period: "2027-W01" }) as any).streak, 1);
+  const [wRow] = callTool(a, "list_checklists", { project_id: p.id, cadence: "weekly", date: "2027-01-04" }) as any[];
+  assert.deepEqual([wRow.period, wRow.done, wRow.streak], ["2027-W01", true, 2]);
+
+  // Isolation across users & project-scoped tokens
+  assert.throws(() => callTool(b, "list_checklists", { project_id: p.id }), /not found/);
+  assert.throws(() => callTool(b, "tick_checklist", { id: daily.id }), /not found/);
+  assert.throws(() => callTool(b, "delete_checklist_item", { id: daily.id }), /not found/);
+  const otherItem = callTool(a, "add_checklist_item", { project_id: other.id, kind: "ops", title: "Other" }) as any;
+  const scoped = { ...a, source: "agent" as const, only: p.id };
+  assert.equal(scopeArgs(scoped, "list_checklists", { project_id: other.id }).project_id, p.id);
+  assert.throws(() => callTool(scoped, "tick_checklist", { id: otherItem.id }), /Not found/);
+  assert.throws(() => callTool(scoped, "delete_checklist_item", { id: otherItem.id }), /Not found/);
+
+  // Delete cascades cleanly
+  callTool(a, "delete_checklist_item", { id: rm.id });
+  assert.equal((callTool(a, "list_checklists", { project_id: p.id, kind: "roadmap" }) as any[]).length, 0);
+});
