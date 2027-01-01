@@ -43,6 +43,8 @@ export function ProjectSettings({ ctx, project: p, tab, notify, removed }: { ctx
           </section>
           <form key={`${p.id}-general`} className="space-y-3" onSubmit={submit}>
             {field("Name", <input name="name" className="input" defaultValue={p.name} required />)}
+            {field("Abbreviation (issue prefix)", <input name="key" className="input uppercase" defaultValue={p.key} maxLength={6} pattern="[A-Za-z][A-Za-z0-9]{1,5}" title="2 to 6 letters or digits, e.g. BT" placeholder={(p.name.replace(/[^a-z0-9]/gi, "").slice(0, 3) || "PRJ").toUpperCase()} />)}
+            <p className="-mt-2 text-xs text-mut">Shown on issue numbers like BT-12. Leave empty to use the first three letters of the name.</p>
             {field("Category (set when the project was created)", <input className="input opacity-60" value={CATEGORY[p.category]} disabled />)}
             {field("Summary", <input name="summary" className="input" defaultValue={p.summary} />)}
             {field("Description", <textarea name="description" className="input min-h-28" defaultValue={p.description} />)}

@@ -10,9 +10,9 @@ if (get("SELECT 1 FROM users")) {
   console.log("There is already an account, so nothing was added.");
   process.exit(0);
 }
-const id = signup("demo@maintain.local", "maintain-demo-123", "Demo");
+const id = signup("demo@bayestrack.local", "bayestrack-demo-123", "Demo");
 run("UPDATE users SET onboarded=1 WHERE id=?", id);
-const ctx = { user: { id, name: "Demo", email: "demo@maintain.local" }, source: "ui" };
+const ctx = { user: { id, name: "Demo", email: "demo@bayestrack.local" }, source: "ui" };
 const folder = path.join(DATA_DIR, "demo-project");
 mkdirSync(folder, { recursive: true });
 writeFileSync(path.join(folder, "README.md"), "# Demo project\n");
@@ -20,4 +20,4 @@ const ws = call(ctx, "create_workspace", { name: "Demo" });
 const p = call(ctx, "create_project", { workspace_id: ws.id, name: "Demo app", folder });
 for (const [title, type, status, priority] of [["Design the home page", "task", "done", 3], ["Add sign in", "feature", "in_progress", 2], ["Fix the broken link", "bug", "todo", 1], ["Write the launch post", "task", "backlog", 4]])
   call(ctx, "create_issue", { project_id: p.id, title, type, status, priority, quiet: true });
-console.log("Demo ready. Log in with demo@maintain.local / maintain-demo-123\nDelete it before using the app for real work: this password is public.");
+console.log("Demo ready. Log in with demo@bayestrack.local / bayestrack-demo-123\nDelete it before using the app for real work: this password is public.");

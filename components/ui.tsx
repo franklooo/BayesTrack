@@ -4,6 +4,7 @@ import AgentAvatar from "@/components/ui/agent-avatar";
 import { useEffect, useId, useRef, useState } from "react";
 import { CalendarX, Clapperboard, Compass, FileText, FolderOpen, FolderPlus, Inbox, ListChecks, MessageSquare, PartyPopper, SearchX, WifiOff } from "lucide-react";
 import { PRIORITY, STATUS, type Member } from "./api";
+import { t } from "./i18n";
 
 const PATHS = {
   home: "M3 7.5 8 3l5 4.500V13a1 1 0 0 1-1 1H9.500v-3.500h-3V14H4a1 1 0 0 1-1-1z",
@@ -44,22 +45,19 @@ export const Icon = ({ name, size = 14 }: { name: IconName; size?: number }) => 
   </svg>
 );
 
-// Maintain's mark, in white (same drawing as app/icon.svg)
+// BayesTrack's mark (same drawing as app/icon.svg): dual chevron track, 45 degree monoline, one flat accent
 export const Logo = ({ size = 20, className = "" }: { size?: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 640 640" aria-hidden fill="#fff" className={className}>
-    <rect x="0" y="0" width="128" height="640" />
-    <rect x="128" y="128" width="128" height="128" />
-    <rect x="256" y="256" width="128" height="128" />
-    <rect x="384" y="128" width="128" height="128" />
-    <rect x="512" y="0" width="128" height="640" />
+  <svg width={size} height={size} viewBox="0 0 640 640" aria-hidden className={className} fill="none" strokeWidth="60" strokeLinejoin="miter" strokeLinecap="butt">
+    <path d="M164 164 L316 316 L164 468" stroke="currentColor" />
+    <path d="M340 164 L492 316 L340 468" stroke="var(--color-brand)" />
   </svg>
 );
 
-const Mascot3d = dynamic(() => import("@/components/ui/ai-agent-mascot"), { ssr: false });
-/** The big living mascot. The box keeps its space while three.js loads. */
-export const Maintain = ({ size, state, className = "" }: { size: number; state?: "idle" | "thinking" | "working"; className?: string }) => (
+const Mascot = dynamic(() => import("@/components/ui/ai-agent-mascot"), { ssr: false });
+/** The big living mascot, flat SVG in the brand style. The box keeps its space while he loads. */
+export const BayesTrack = ({ size, state, className = "" }: { size: number; state?: "idle" | "thinking" | "working"; className?: string }) => (
   <div className={`shrink-0 ${className}`} style={{ width: size, height: size }}>
-    <Mascot3d size={size} state={state} showTag={false} followPointer />
+    <Mascot size={size} state={state} showTag={false} followPointer />
   </div>
 );
 
@@ -200,8 +198,8 @@ export const Empty = ({ text, action, onAction, kind = "issues", hint, small }: 
     <div className={`flex flex-col items-center justify-center text-center text-mut ${small ? "gap-1.5 p-4" : "h-full gap-3 p-10"}`}>
       <span aria-hidden className={`grid place-items-center rounded-full border border-dashed border-smoke bg-raised text-violet ${small ? "size-10" : "size-20"}`}><Art size={small ? 18 : 32} strokeWidth={1.5} /></span>
       {kind === "notfound" && !small && <p className="text-4xl font-semibold text-fg">404</p>}
-      <p className={small ? "" : "text-base font-medium text-fg"}>{text}</p>
-      <p className="max-w-xs text-xs">{hint ?? fallback}</p>
+      <p className={small ? "" : "text-base font-medium text-fg"}>{t(text)}</p>
+      <p className="max-w-xs text-xs">{t(hint ?? fallback)}</p>
       {action && <button className="btn mt-1 rounded-full" onClick={onAction}>{action}</button>}
     </div>
   );
@@ -212,8 +210,8 @@ export const Progress = ({ value, max = 100, label, state }: { value: number; ma
   const pct = max ? Math.round((Math.min(value, max) / max) * 100) : 0;
   return (
     <div className="space-y-1">
-      {label !== undefined && <p className="flex justify-between gap-2 text-xs text-mut"><span className="min-w-0 truncate">{label}</span><span>{state === "failed" ? "Failed" : `${pct}%`}</span></p>}
-      <div role="progressbar" aria-label={label ?? "Progress"} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-line">
+      {label !== undefined && <p className="flex justify-between gap-2 text-xs text-mut"><span className="min-w-0 truncate">{label}</span><span>{state === "failed" ? t("Failed") : `${pct}%`}</span></p>}
+      <div role="progressbar" aria-label={label ?? t("Progress")} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-line">
         <div className={`h-full rounded-full transition-[width] duration-300 ${state === "failed" ? "bg-coral" : pct === 100 ? "bg-green" : "bg-violet"} ${state === "running" ? "animate-pulse" : ""}`} style={{ width: `${state === "failed" ? 100 : pct}%` }} />
       </div>
     </div>
@@ -245,12 +243,17 @@ export function upload<T = unknown>(url: string, file: File) {
   });
 }
 
-export const Loading = () => (
-  <div role="status" className="flex h-screen flex-col items-center justify-center gap-5 bg-panel text-mut">
-    <Logo size={34} className="animate-pulse" />
-    Loading your workspace...
-  </div>
-);
+export const Loading = () => {
+  // the server cannot know the language, so the first paint stays English and the reloaded page translates
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return (
+    <div role="status" className="flex h-screen flex-col items-center justify-center gap-5 bg-panel text-mut">
+      <Logo size={34} className="animate-pulse" />
+      {ready ? t("Loading your workspace...") : "Loading your workspace..."}
+    </div>
+  );
+};
 
 // ---- toasts: call toast() from anywhere; <Toasts /> is mounted once
 export type ToastKind = "success" | "failed" | "info";

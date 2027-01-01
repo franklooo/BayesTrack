@@ -18,6 +18,9 @@ import { SidePane, type PaneTab } from "@/components/SidePane";
 import AgentAvatar from "@/components/ui/agent-avatar";
 import { AgentRoom, ChatList, SideChat, type Chat } from "@/components/Chats";
 import { ContextMenu, type Menu } from "@/components/Menu";
+import { useTheme } from "@/components/theme";
+import { applyLang, t } from "@/components/i18n";
+import { LangSwitch } from "@/components/LangSwitch";
 import { Palette, type Command, type PickKind } from "@/components/Palette";
 import { WorkspaceSettings } from "@/components/Panels";
 import { ProjectSettings } from "@/components/ProjectSettings";
@@ -35,7 +38,7 @@ import { PullRequests } from "@/components/PullRequests";
 import { LaunchChecklist } from "@/components/LaunchChecklist";
 import { Marketing, Planner } from "@/components/Marketing";
 import { CustomizeSidebar, DEFAULT_SIDEBAR, pagesFor, ProjectSidebar, SETTINGS, SettingsSidebar, Rail, Sidebar, type Section , type Sub } from "@/components/Shell";
-import { Empty, Icon, Loading, Mark, Picker, confetti, Maintain, Resizer, Toasts, sure, toast, useStored } from "@/components/ui";
+import { Empty, Icon, Loading, Mark, Picker, confetti, BayesTrack, Resizer, Toasts, sure, toast, useStored } from "@/components/ui";
 import { Calendar, ConnectButton, Table } from "@/components/Work";
 
 const CLOSED = ["done", "canceled", "duplicate"];
@@ -65,6 +68,7 @@ const SHORTCUTS = [["C", "New issue"], ["Ctrl K", "Command menu"], ["A / I", "As
   ["[", "Small or large left bar"], ["G then H, I, B", "Home, my issues, inbox"], ["G then S", "Preferences"], ["G then K", "Workspace settings"], ["Alt Shift Q", "Log out"], ["Esc", "Close"]];
 
 export default function Page() {
+  useEffect(applyLang, []);
   const [user, setUser] = useState<any>(undefined);
   const [error, setError] = useState("");
   const load = useCallback(() => {
@@ -100,6 +104,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
   const [type, setType] = useState("");
   const [savedView] = useState<any>(null);
   const [filter, setFilter] = useState<Filter>({ status: "", type: "", priority: "" });
+  const [theme, setTheme] = useTheme();
   const [layout, setLayout] = useStored("layout", "list");
   const [openId, setOpenId] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
@@ -205,7 +210,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
       const names = [...new Set(r.rows.map((x) => x.project_name))].join(", ");
       const line = r.rows.length === 1 ? `${names}: ${r.rows[0].source} ${r.rows[0].text}` : `${names}: ${r.rows.length} changes, latest "${r.rows[0].text}"`;
       toast(line, "info");
-      if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Maintain", { body: line, icon: "/icon.svg", tag: "maintain" });
+      if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("BayesTrack", { body: line, icon: "/icon.svg", tag: "bayestrack" });
     }).catch(() => {});
     check();
     const t = setInterval(check, 4000);
@@ -253,7 +258,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
   function build(i: Issue, how: "local" | "copy") {
     if (how === "local") return openChat({ issue: { id: i.id, ref: i.ref, title: i.title }, projectId: i.project_id });
     act("update_issue", { id: i.id, status: "in_progress" }).catch(() => {});
-    const prompt = `Use the project-manager MCP tools. Call get_issue with id ${i.id} (${i.ref}: ${i.title}), do the work it describes, add a comment summarizing what you changed, then set its status to in_review with update_issue.`;
+    const prompt = `Use the BayesTrack MCP tools. Call get_issue with id ${i.id} (${i.ref}: ${i.title}), do the work it describes, add a comment summarizing what you changed, then set its status to in_review with update_issue.`;
     navigator.clipboard.writeText(prompt).then(() => setNotice("Prompt copied. Paste it into Claude or your agent.")).catch(fail);
   }
 
@@ -450,6 +455,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
       <Rail user={user} section={section} width={railWidth} unread={unread} reviews={reviewCount} workspaces={workspaces} wsId={wsId}
         go={(s) => go(s === "home" ? "overview" : s)}
         toggleWide={toggleWide} preferences={() => openSettings("preferences")} settings={() => openSettings("general")} shortcuts={() => setHelp(true)}
+        theme={theme} setTheme={setTheme}
         pickWorkspace={(id) => { setWsId(id); go("overview"); }} newWorkspace={() => setCreating("workspace")} logout={logout} />
       <Resizer label="Resize left bar" width={railWidth} set={setRailWidth} min={44} max={140} />
       {(
@@ -488,22 +494,22 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
           <>
             <header className={`flex items-center gap-2 border-b border-line px-4 py-2 ${view === "work" ? "hidden" : ""}`}>
               {project && <><button className="cursor-pointer truncate text-mut hover:text-fg" onClick={() => openTab("overview")}>{project.name}</button><span className="text-ash">›</span></>}
-              <h1 className="truncate font-semibold">{configured ? PROJECT_SETTINGS.find((t) => t[0] === projectTab)?.[1] : project ? platform ?? (tab === "marketing-planner" ? "Planner" : agentId ? "Agent" : tab === "launch-list" ? "Launch list" : tab === "launch-platforms" ? "Launch on platforms" : pageLabel) : inSettings ? SETTINGS.find((t) => t[0] === (view === "preferences" ? "preferences" : view === "members" ? "members" : settingsTab))?.[1] : TITLES[view]}</h1>
+              <h1 className="truncate font-semibold">{t(configured ? PROJECT_SETTINGS.find((x) => x[0] === projectTab)?.[1] ?? "" : project ? platform ?? (tab === "marketing-planner" ? "Planner" : agentId ? "Agent" : tab === "launch-list" ? "Launch list" : tab === "launch-platforms" ? "Launch on platforms" : pageLabel) ?? "" : inSettings ? SETTINGS.find((x) => x[0] === (view === "preferences" ? "preferences" : view === "members" ? "members" : settingsTab))?.[1] ?? "" : TITLES[view] ?? "")}</h1>
               {project && !needsFolder && (
                 <>
                   {!project.connected && <ConnectButton ctx={ctx} project={project} notify={setNotice} />}
                   {!youtube && <button className="chipbtn" onClick={() => setPlanning(true)}><Icon name="bolt" />Plan with AI</button>}
                 </>
               )}
-              <button className="searchbar" onClick={() => openPalette()}><Icon name="search" /><span className="truncate">Search or run a command</span><kbd className="pill ml-auto">Ctrl K</kbd></button>
+              <button className="searchbar" onClick={() => openPalette()}><Icon name="search" /><span className="truncate">{t("Search or run a command")}</span><kbd className="pill ml-auto">Ctrl K</kbd></button>
               <button className="flex cursor-pointer items-center gap-1 whitespace-nowrap text-mut hover:text-fg" onClick={() => (project ? newIssue() : view === "overview" ? setCreating("project") : newIssue())}>
-                <Icon name="plus" /> {view === "overview" ? "New project" : "New issue"}
+                <Icon name="plus" /> {view === "overview" ? t("New project") : t("New issue")}
               </button>
-              <button className="chipbtn" aria-pressed={!!chat} onClick={() => (chat ? setChat(null) : openChat())}><Icon name="play" />Agent</button>
+              <button className="chipbtn" aria-pressed={!!chat} onClick={() => (chat ? setChat(null) : openChat())}><Icon name="play" />{t("Agent")}</button>
             </header>
             {(view === "issues" || showsIssues) && (
               <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
-                {view === "issues" && ISSUE_TABS.map((t) => <button key={t} className={`chip ${issueTab === t ? "chip-on" : ""}`} onClick={() => { setIssueTab(t); setSelected([]); }}>{t}</button>)}
+                {view === "issues" && ISSUE_TABS.map((k) => <button key={k} className={`chip ${issueTab === k ? "chip-on" : ""}`} onClick={() => { setIssueTab(k); setSelected([]); }}>{t(k)}</button>)}
                 {project && tab === "issues" && <SavedViews ctx={ctx} project={project} filter={filter} set={(f) => { setFilter(f); setType(""); }} />}
                 {showsIssues && (
                   <span className="ml-auto flex items-center gap-1.5">
@@ -575,22 +581,36 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
                     <button className="btn2 py-1" onClick={async () => { if (await sure("Delete this draft?")) setDraft({ title: "", description: "" }); }}>Delete</button>
                   </div>
                 </div>
-              ) : <Empty kind="documents" text="No drafts" hint="An issue you start and close is kept here." />)}
+              ) : <Empty kind="documents" text={t("No drafts")} hint={t("An issue you start and close is kept here.")} />)}
               {(view === "members" || (view === "settings" && settingsTab !== "preferences")) && workspace && <WorkspaceSettings projects={projects} openAgent={(pid, id) => openProject(pid, `agent-custom-${id}`)} tab={view === "members" ? "members" : settingsTab} workspace={workspace} members={members} changed={refresh} onError={setError} />}
               {(view === "preferences" || (view === "settings" && settingsTab === "preferences")) && (
                 <div className="max-w-md space-y-3 p-4">
                   <p>{user.name} <span className="text-mut">{user.email}</span></p>
-                  <p className="text-mut">Drag the edge of the left bar or the sidebar to resize it.</p>
-                  <button className="btn2" onClick={() => { setRailWidth(76); setSideWidth(224); setSidebar(DEFAULT_SIDEBAR); }}>Reset layout</button>
-                  <p className="pt-2 text-mut">Desktop notifications tell you when an AI changes something while this window is hidden.</p>
+                  <div className="space-y-2 pt-2">
+                    <p className="font-medium text-fg">{t("Theme")}</p>
+                    <div className="flex gap-2">
+                      {([["system", "Match system"], ["light", "Light"], ["dark", "Dark"]] as const).map(([v, label]) => (
+                        <button key={v} aria-pressed={theme === v} className={`chip ${theme === v ? "chip-on" : ""}`} onClick={() => setTheme(v)}>{t(label)}</button>
+                      ))}
+                    </div>
+                    <p className="text-mut">{t("Light uses a soft daylight palette; dark is the original look.")}</p>
+                  </div>
+                  <div className="space-y-2 pt-2">
+                    <p className="font-medium text-fg">{t("Language")}</p>
+                    <LangSwitch />
+                    <p className="text-mut">{t("Language changes apply right away.")}</p>
+                  </div>
+                  <p className="text-mut">{t("Drag the edge of the left bar or the sidebar to resize it.")}</p>
+                  <button className="btn2" onClick={() => { setRailWidth(76); setSideWidth(224); setSidebar(DEFAULT_SIDEBAR); }}>{t("Reset layout")}</button>
+                  <p className="pt-2 text-mut">{t("Desktop notifications tell you when an AI changes something while this window is hidden.")}</p>
                   <button className="btn2" onClick={() => {
-                    if (!("Notification" in window)) return toast("This browser has no notifications", "failed");
+                    if (!("Notification" in window)) return toast(t("This browser has no notifications"), "failed");
                     Notification.requestPermission().then((p) => {
-                      if (p !== "granted") return toast("Notifications are blocked in the browser settings", "failed");
-                      toast("Notifications are on", "success");
-                      new Notification("Maintain", { body: "Notifications are on.", icon: "/icon.svg" });
+                      if (p !== "granted") return toast(t("Notifications are blocked in the browser settings"), "failed");
+                      toast(t("Notifications are on"), "success");
+                      new Notification("BayesTrack", { body: t("Notifications are on."), icon: "/icon.svg" });
                     });
-                  }}>Turn on notifications</button>
+                  }}>{t("Turn on notifications")}</button>
                 </div>
               )}
 
@@ -679,7 +699,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
         <div className="overlay" onClick={() => setHelp(false)}>
           <div role="dialog" aria-label="Keyboard shortcuts" className="w-full max-w-sm rounded-xl border border-line bg-panel p-6">
             <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
-            {SHORTCUTS.map(([k, label]) => <div key={k} className="flex justify-between py-0.5"><span>{label}</span><span className="text-mut">{k}</span></div>)}
+            {SHORTCUTS.map(([k, label]) => <div key={k} className="flex justify-between py-0.5"><span>{t(label)}</span><span className="text-mut">{k}</span></div>)}
           </div>
         </div>
       )}
@@ -704,8 +724,8 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
 }
 
 const WELCOME = {
-  id: -1, issue_id: 0, ref: "", title: "Welcome to Maintain", project_name: "", created: "",
-  body: "Hi, and welcome. Maintain keeps your projects, tasks, documents and marketing on your own computer.\n\nTry this first:\n1. Create a project from a folder.\n2. Open Workbench and say hi. It can see all your projects.\n3. Inside a project, open Agents to chat with a specialist, or Marketing to plan your posts.\n\nMessages from your AI will arrive here.",
+  id: -1, issue_id: 0, ref: "", title: "Welcome to BayesTrack", project_name: "", created: "",
+  body: "Hi, and welcome. BayesTrack keeps your projects, tasks, documents and marketing on your own computer.\n\nTry this first:\n1. Create a project from a folder.\n2. Open Workbench and say hi. It can see all your projects.\n3. Inside a project, open Agents to chat with a specialist, or Marketing to plan your posts.\n\nMessages from your AI will arrive here.",
 };
 
 function Message({ item, read, open }: { item: any; read: () => void; open: (id: number) => void }) {
@@ -713,9 +733,9 @@ function Message({ item, read, open }: { item: any; read: () => void; open: (id:
   if (!item) return <Empty kind="messages" text="No messages yet" />;
   return (
     <article className="mx-auto max-w-2xl space-y-4 p-10">
-      <Maintain size={120} />
+      <BayesTrack size={120} />
       <h2 className="text-2xl font-semibold">{item.title}</h2>
-      <p className="text-mut">{item.issue_id ? `${item.project_name} · ${item.ref} · ${item.created} UTC` : "From Maintain"}</p>
+      <p className="text-mut">{item.issue_id ? `${item.project_name} · ${item.ref} · ${item.created} UTC` : "From BayesTrack"}</p>
       {(item.messages ?? [item]).map((m: any) => (
         <div key={m.id} className="border-l-2 border-line pl-3">
           {m.created && <p className="text-[11px] text-ash">{m.source} · {m.created} UTC</p>}

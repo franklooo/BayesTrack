@@ -484,14 +484,14 @@ test("the app opens without a login on this computer, not over the network", asy
   const { localOwner, loginNeeded } = await import("../lib/local.ts");
   assert.equal(localOwner(), a.user.id); // an existing owner keeps everything
   assert.equal(loginNeeded(), true); // started by hand: ask
-  process.env.MAINTAIN_LOCAL = "1";
+  process.env.BAYESTRACK_LOCAL = "1";
   assert.equal(loginNeeded(), false);
   for (const name of ["LAN", "APP_HOSTS", "REQUIRE_LOGIN"]) {
     process.env[name] = "x";
     assert.equal(loginNeeded(), true, name);
     delete process.env[name];
   }
-  delete process.env.MAINTAIN_LOCAL;
+  delete process.env.BAYESTRACK_LOCAL;
 });
 
 test("a project token stays in its project", async () => {
@@ -540,4 +540,25 @@ test("changes view lists, diffs and commits", async () => {
   await assert.rejects(async () => hubActions.git_file(a, { project_id: p.id, path: "../x" }), /no changes/);
   await hubActions.github_do(a, { project_id: p.id, action: "commit", title: "change", files: ["a.txt", "b.txt"] });
   assert.equal((await hubActions.git_changes(a, { project_id: p.id }) as any).files.length, 0);
+});
+
+test("project abbreviation", () => {
+  const ws = call(a, "create_workspace", { name: "Abbr" }) as any;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "pm-key-"));
+  const auto = call(a, "create_project", { workspace_id: ws.id, name: "Bayes Track", folder: dir }) as any;
+  assert.equal(auto.key, "BAY");
+  const bq = call(a, "create_project", { workspace_id: ws.id, name: "Bayes Quant", folder: dir, key: "bq" }) as any;
+  assert.equal(bq.key, "BQ");
+  assert.equal((call(a, "create_issue", { project_id: bq.id, title: "First" }) as any).ref, "BQ-1");
+  assert.throws(() => call(a, "update_project", { id: auto.id, key: "BQ" }), /already uses/);
+  assert.throws(() => call(a, "update_project", { id: auto.id, key: "x" }), /abbreviation/);
+  call(a, "update_project", { id: auto.id, key: "bt" });
+  const keyOf = () => (call(a, "list_projects", { workspace_id: ws.id }) as any[]).find((p: any) => p.id === auto.id).key;
+  assert.equal(keyOf(), "BT");
+  call(a, "update_project", { id: auto.id, key: "" });
+  assert.equal(keyOf(), "BAY");
+  // a task created as done gets its completion date, like one moved to done later
+  const done = call(a, "create_issue", { project_id: bq.id, title: "Done at once", status: "done" }) as any;
+  const row = (call(a, "list_issues", { project_id: bq.id }) as any[]).find((x: any) => x.id === done.id);
+  assert.ok(row.done_at, "done_at is set when created as done");
 });

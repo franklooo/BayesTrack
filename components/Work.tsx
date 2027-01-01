@@ -77,10 +77,10 @@ MCP server (streamable HTTP): ${url}
 Header: Authorization: Bearer ${token}
 
 Claude Code:
-claude mcp add --transport http project-manager ${url} --header "Authorization: Bearer ${token}"
+claude mcp add --transport http bayestrack ${url} --header "Authorization: Bearer ${token}"
 
 Other MCP clients (Antigravity, OpenCode, ...):
-${JSON.stringify({ mcpServers: { "project-manager": { url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}
+${JSON.stringify({ mcpServers: { "bayestrack": { url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}
 
 No MCP? Send POST ${location.origin}/api/rpc with the same header and content-type application/json, body {"action":"list_issues","args":{"project_id":${project.id}}}.
 

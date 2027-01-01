@@ -6,7 +6,7 @@ import { ContextList, FileInput, ModelChips, readAttachment, useChoice, type Att
 import { DEFAULT_AGENT, PERSONAS, type Project } from "./api";
 import AgentAvatar from "@/components/ui/agent-avatar";
 import { Frame, Heading, Row } from "./Shell";
-import { Icon, Mark, Logo, Maintain, sure } from "./ui";
+import { Icon, Mark, Logo, BayesTrack, sure } from "./ui";
 
 export function ProjectsSidebar({ width, projects, open, all, newProject }: {
   width: number; projects: Project[]; open: (id: number) => void; all: () => void; newProject: () => void;
@@ -100,7 +100,7 @@ export function AgentsGrid({ ctx, projectId, custom, chat, build, remove }: {
   return (
     <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-6 p-6">
       <div>
-        <div className="mb-3 flex flex-col items-center gap-2 text-center"><Maintain size={130} /><h2 className="text-xl font-semibold">Build an agent</h2><p className="text-mut">Name it, adjust the prompt, and it is ready to chat.</p></div>
+        <div className="mb-3 flex flex-col items-center gap-2 text-center"><BayesTrack size={130} /><h2 className="text-xl font-semibold">Build an agent</h2><p className="text-mut">Name it, adjust the prompt, and it is ready to chat.</p></div>
         <form className="rounded-2xl border border-line bg-raised p-3 shadow-card focus-within:border-smoke" onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;

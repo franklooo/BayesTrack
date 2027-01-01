@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { CATEGORY, rpc } from "./api";
 import { FolderField } from "./FolderField";
+import { t } from "./i18n";
 
 const Card = ({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) => (
   <main className="mx-auto grid min-h-screen max-w-5xl items-center gap-12 p-6 md:grid-cols-2">
     <div>
-      <p className="text-5xl leading-none font-medium tracking-[-0.022em] text-fg md:text-6xl">One place for work that works for you</p>
-      <p className="mt-6 text-base text-mut">Projects, issues and AI agents, stored on your own computer.</p>
+      <p className="text-5xl leading-none font-medium tracking-[-0.022em] text-fg md:text-6xl">{t("One place for work that works for you")}</p>
+      <p className="mt-6 text-base text-mut">{t("Projects, issues and AI agents, stored on your own computer.")}</p>
     </div>
     <div className="w-full max-w-sm justify-self-center rounded-xl border border-line bg-panel p-6">
       <h1 className="text-2xl tracking-[-0.012em]">{title}</h1>
@@ -32,16 +33,16 @@ export function Auth({ done }: { done: () => void }) {
   }
 
   return (
-    <Card title={mode === "login" ? "Log in" : "Create your account"} sub="Your data stays on this computer.">
+    <Card title={mode === "login" ? t("Log in") : t("Create your account")} sub={t("Your data stays on this computer.")}>
       <form onSubmit={submit} className="space-y-2">
-        {mode === "signup" && <input className="input" name="name" placeholder="Name" aria-label="Name" autoComplete="name" required />}
-        <input className="input" name="email" type="email" placeholder="Email" aria-label="Email" autoComplete="email" required />
-        <input className="input" name="password" type="password" placeholder="Password" aria-label="Password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
+        {mode === "signup" && <input className="input" name="name" placeholder={t("Name")} aria-label={t("Name")} autoComplete="name" required />}
+        <input className="input" name="email" type="email" placeholder={t("Email")} aria-label={t("Email")} autoComplete="email" required />
+        <input className="input" name="password" type="password" placeholder={t("Password")} aria-label={t("Password")} minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
         {error && <p role="alert" className="text-coral">{error}</p>}
-        <button className="btn w-full">{mode === "login" ? "Log in" : "Sign up"}</button>
+        <button className="btn w-full">{mode === "login" ? t("Log in") : t("Sign up")}</button>
       </form>
       <button className="mt-3 cursor-pointer text-mut hover:text-fg" onClick={() => (setMode(mode === "login" ? "signup" : "login"), setError(""))}>
-        {mode === "login" ? "No account? Sign up" : "Have an account? Log in"}
+        {mode === "login" ? t("No account? Sign up") : t("Have an account? Log in")}
       </button>
     </Card>
   );
@@ -72,14 +73,14 @@ export function Onboarding({ name, done }: { name: string; done: () => void }) {
   }
 
   return (
-    <Card title={step === 1 ? (name === "Me" ? "Welcome to Maintain" : `Welcome, ${name}`) : "Your first project"} sub={`Step ${step} of 2`}>
+    <Card title={step === 1 ? (name === "Me" ? t("Welcome to BayesTrack") : `${t("Welcome,")} ${name}`) : t("Your first project")} sub={t(step === 1 ? "Step 1 of 2" : "Step 2 of 2")}>
       <form onSubmit={submit} className="space-y-2">
-        <input key={step} className="input" name="name" placeholder={step === 1 ? "Workspace name (e.g. My Studio)" : "Project name"} aria-label="Name" required autoFocus />
+        <input key={step} className="input" name="name" placeholder={step === 1 ? t("Workspace name (e.g. My Studio)") : t("Project name")} aria-label={t("Name")} required autoFocus />
         {step === 2 && <FolderField />}
-        {step === 2 && <select name="category" className="input" aria-label="Project category" defaultValue="saas">{Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+        {step === 2 && <select name="category" className="input" aria-label={t("Project category")} defaultValue="saas">{Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
         {error && <p role="alert" className="text-coral">{error}</p>}
-        <button className="btn w-full">Continue</button>
-        {step === 2 && <button type="button" className="btn2 w-full" onClick={done}>Skip</button>}
+        <button className="btn w-full">{t("Continue")}</button>
+        {step === 2 && <button type="button" className="btn2 w-full" onClick={done}>{t("Skip")}</button>}
       </form>
     </Card>
   );

@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const reply = (result: unknown) => Response.json({ jsonrpc: "2.0", id, result });
 
     if (method === "initialize")
-      return reply({ protocolVersion: params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "project-manager", version: "1.0.0" } });
+      return reply({ protocolVersion: params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "bayestrack", version: "1.0.0" } });
     if (method === "ping") return reply({});
     if (method === "tools/list") return reply({ tools: [...CHAT_TOOLS, ...FILE_TOOLS, ...HUB_TOOLS] });
     if (method === "tools/call") {

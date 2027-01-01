@@ -1,5 +1,5 @@
 {
-  "name": "maintain",
+  "name": "bayestrack",
   "version": "0.1.0",
-  "description": "Manage your Maintain projects from Claude Code"
+  "description": "Manage your BayesTrack projects from Claude Code"
 }

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "maintain": {
+    "bayestrack": {
       "type": "streamableHttp",
       "url": "http://localhost:4321/api/mcp",
       "headers": {

@@ -1,6 +1,6 @@
 {
   "mcp": {
-    "maintain": {
+    "bayestrack": {
       "type": "remote",
       "url": "http://localhost:4321/api/mcp",
       "headers": {

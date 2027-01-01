@@ -112,7 +112,7 @@ export function WorkspaceSettings({ tab, workspace, members, projects, openAgent
     const blob = new Blob([JSON.stringify(await rpc("export_data"), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "project-manager-export.json";
+    a.download = "bayestrack-export.json";
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -192,9 +192,9 @@ export function WorkspaceSettings({ tab, workspace, members, projects, openAgent
             {token && (
               <>
                 <p className="text-mut">Shown once. For Claude Code, run:</p>
-                <pre className="overflow-x-auto rounded-lg bg-raised p-3 text-xs">{`claude mcp add --transport http project-manager ${url} --header "Authorization: Bearer ${token}"`}</pre>
+                <pre className="overflow-x-auto rounded-lg bg-raised p-3 text-xs">{`claude mcp add --transport http bayestrack ${url} --header "Authorization: Bearer ${token}"`}</pre>
                 <p className="text-mut">For other MCP clients:</p>
-                <pre className="overflow-x-auto rounded-lg bg-raised p-3 text-xs">{JSON.stringify({ mcpServers: { "project-manager": { url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}</pre>
+                <pre className="overflow-x-auto rounded-lg bg-raised p-3 text-xs">{JSON.stringify({ mcpServers: { "bayestrack": { url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}</pre>
               </>
             )}
           </section>

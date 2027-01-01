@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "maintain": {
+    "bayestrack": {
       "httpUrl": "http://localhost:4321/api/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"

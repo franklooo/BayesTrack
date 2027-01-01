@@ -1,0 +1,45 @@
+[tools]
+node = "26.15.1"
+
+[env]
+# 数据（SQLite app.db / uploads / backups）放到 ~/.bayestrack，与上游 maintain 的 ~/.maintain 隔开，不污染仓库
+DATA_DIR = "{{ env.HOME }}/.bayestrack/data"
+# 便携：next/cache 用项目内默认即可
+NEXT_TELEMETRY_DISABLED = "1"
+
+[tasks.install]
+description = "安装依赖（npm ci，走本地 package-lock.json）"
+run = "npm ci"
+
+[tasks.build]
+description = "生产构建（next build）"
+depends = ["install"]
+run = "npm run build"
+
+[tasks.start]
+description = "后台/前台启动本地 Web 服务（127.0.0.1:4321，免登录）"
+run = "node bin/serve.mjs"
+
+[tasks.dev]
+description = "开发模式（127.0.0.1:4321）"
+run = "node bin/serve.mjs dev"
+
+[tasks.status]
+description = "查看本地服务是否在 127.0.0.1:4321 监听"
+run = "lsof -nP -iTCP:${BAYESTRACK_PORT:-4321} -sTCP:LISTEN || echo 'not running'"
+
+[tasks.stop]
+description = "停止本机 4321 端口上的 BayesTrack 服务"
+run = "pkill -f 'next[-]server' || true; pkill -f 'next/dist/bin/next[ ]start' || true; pkill -f 'bin/serve[.]mjs' || true; sleep 1; echo stopped"
+
+[tasks.test]
+description = "跑核心单测"
+run = "npm test"
+
+[tasks.demo]
+description = "在空数据库写入演示工作区/项目"
+run = "npm run demo"
+
+[tasks.doctor]
+description = "检查 node / npm / next 版本与依赖是否就绪"
+run = "node -v && npm -v && node -e \"const p=require('./package.json');console.log('bayestrack',p.version,'engines',JSON.stringify(p.engines))\" && ls node_modules/next/package.json >/dev/null && echo 'deps: ok'"

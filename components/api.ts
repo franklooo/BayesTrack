@@ -1,3 +1,5 @@
+import { tr } from "./i18n.ts";
+
 async function send(url: string, body?: object) {
   const r = await fetch(url, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined);
   const data = await r.json().catch(() => null);
@@ -27,11 +29,11 @@ export type Ctx = {
   fail: (e: Error) => void;
 };
 
-export const STATUS: Record<string, string> = {
+export const STATUS: Record<string, string> = tr({
   backlog: "Backlog", todo: "Todo", in_progress: "In Progress", in_review: "In Review", done: "Done", canceled: "Canceled", duplicate: "Duplicate",
-};
-export const PROJECT_STATUS: Record<string, string> = { backlog: "Backlog", planned: "Planned", in_progress: "In Progress", completed: "Completed", canceled: "Canceled" };
-export const HEALTH: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track" };
+});
+export const PROJECT_STATUS: Record<string, string> = tr({ backlog: "Backlog", planned: "Planned", in_progress: "In Progress", completed: "Completed", canceled: "Canceled" });
+export const HEALTH: Record<string, string> = tr({ on_track: "On track", at_risk: "At risk", off_track: "Off track" });
 export const PERSONAS = [
   { id: "assistant", icon: "✨", name: "Assistant", about: "Anything about your work", role: "A general project assistant." },
   { id: "researcher", icon: "🔎", name: "Researcher", about: "Digs through the project and explains", role: "A researcher. Read the project files and data carefully, compare options, and give findings with their sources. You have no web access; say so when something needs checking online." },
@@ -91,10 +93,10 @@ export const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^
 
 export const STAGE: Record<string, string> = { idea: "Idea", planning: "Planning", script: "Script", voiceover: "Voice over", shooting: "Shooting", editing: "Editing", thumbnail: "Thumbnail", scheduled: "Scheduled", published: "Published" };
 export const ICONS = ["", "🚀", "💻", "📱", "🌐", "🎬", "🎙️", "🎨", "🛒", "📊", "🧠", "🔒", "⚙️", "📚", "🎮", "💡"];
-export const PRIORITY = ["No priority", "Urgent", "High", "Medium", "Low", "Critical", "Someday"];
-export const TYPE: Record<string, string> = { task: "Task", bug: "Bug", feature: "Feature", incident: "Incident", request: "Team request", debt: "Tech debt", security: "Security" };
+export const PRIORITY = tr(["No priority", "Urgent", "High", "Medium", "Low", "Critical", "Someday"]);
+export const TYPE: Record<string, string> = tr({ task: "Task", bug: "Bug", feature: "Feature", incident: "Incident", request: "Team request", debt: "Tech debt", security: "Security" });
 /** The types a person can pick; old incidents and requests keep showing under Errors and Features. */
 export const PICK_TYPES = Object.entries(TYPE).filter(([v]) => v !== "incident" && v !== "request");
-export const CATEGORY: Record<string, string> = { saas: "SaaS / software", youtube: "YouTube", planning: "Planning" };
+export const CATEGORY: Record<string, string> = tr({ saas: "SaaS / software", youtube: "YouTube", planning: "Planning" });
 
 export const shortDate = (s: string) => (s ? new Date(s.slice(0, 10) + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");

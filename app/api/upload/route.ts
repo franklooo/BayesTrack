@@ -19,12 +19,12 @@ async function chatFile(ctx: Ctx, projectId: number, raw: string, req: Request) 
   const root = projectId ? linkedFolder(ctx, projectId) : path.join(/*turbopackIgnore: true*/ DATA_DIR, "workbench");
   const data = Buffer.from(await req.arrayBuffer());
   if (!data.length || data.length > 10 * 1024 * 1024) throw new AppError("The file must be under 10 MB");
-  const dir = path.join(/*turbopackIgnore: true*/ root, ".maintain-uploads");
+  const dir = path.join(/*turbopackIgnore: true*/ root, ".bayestrack-uploads");
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, ".gitignore"), "*\n"); // never committed with the user's code
   const stored = `${randomBytes(4).toString("hex")}-${name}`;
   writeFileSync(path.join(dir, stored), data);
-  return { path: `.maintain-uploads/${stored}` };
+  return { path: `.bayestrack-uploads/${stored}` };
 }
 
 export async function PUT(req: Request) {

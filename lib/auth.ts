@@ -46,7 +46,7 @@ const fails = new Map<string, { n: number; until: number }>();
 
 export function login(email: unknown, pass: unknown) {
   const e = String(email ?? "").trim().toLowerCase();
-  if (process.env.LAN && e === "demo@maintain.local") throw new AppError("The demo account is off while the app is shared on the network", 403);
+  if (process.env.LAN && e === "demo@bayestrack.local") throw new AppError("The demo account is off while the app is shared on the network", 403);
   const f = fails.get(e);
   if (f && f.n >= 5 && f.until > Date.now()) throw new AppError("Too many attempts, wait a minute", 429);
   const u = get<{ id: number; pass: string }>("SELECT id, pass FROM users WHERE email=?", e);

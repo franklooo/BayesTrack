@@ -1,4 +1,4 @@
-import { realpathSync, statSync, mkdirSync } from "node:fs";
+import { existsSync, realpathSync, statSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FORMATS, recordViews, STAGES, startTracker, today, videoId } from "./youtube.ts";
@@ -74,20 +74,36 @@ const log = (ctx: Ctx, projectId: number, text: string) =>
 
 // Linking a folder exposes this computer's disk, so only the first account (the machine owner) may do it.
 const isHost = (ctx: Ctx) => get<{ id: number }>("SELECT min(id) id FROM users")!.id === ctx.user.id;
-/** Inside PROJECTS_DIR (default ~/MaintainProjects) or beside a project the owner linked; never a hidden or system folder. */
+/** Inside PROJECTS_DIR (default ~/BayesTrackProjects) or beside a project the owner linked; never a hidden or system folder. */
 function allowedForAi(real: string) {
-  const roots = [process.env.PROJECTS_DIR || path.join(os.homedir(), "MaintainProjects"), ...all<{ folder: string }>("SELECT folder FROM projects WHERE folder<>''").map((p) => path.dirname(p.folder))];
+  const home = realpathSync(os.homedir());
+  // folders are stored as the owner typed them, so resolve each root before comparing the real path
+  const roots = [process.env.PROJECTS_DIR || path.join(home, "BayesTrackProjects"), ...all<{ folder: string }>("SELECT folder FROM projects WHERE folder<>''").map((p) => path.dirname(realish(p.folder)))];
   return roots.some((root) => {
+    // a root that is a drive or your home folder must never open the whole disk to an AI
+    if (root === path.parse(root).root || !path.relative(root, home).startsWith("..")) return false;
     const inside = path.relative(root, real);
     return !!inside && !inside.startsWith("..") && !path.isAbsolute(inside) && !inside.split(path.sep).some((part) => part.startsWith(".") || part === "AppData");
   });
+}
+/** The real path of a folder that may not exist yet, by resolving the deepest part that does. */
+function realish(f: string) {
+  let cur = path.resolve(f);
+  const tail: string[] = [];
+  while (!existsSync(cur)) {
+    const up = path.dirname(cur);
+    if (up === cur) break;
+    tail.unshift(path.basename(cur));
+    cur = up;
+  }
+  try { return path.join(realpathSync(cur), ...tail); } catch { return path.resolve(f); }
 }
 function folder(ctx: Ctx, v: unknown, make = false) {
   const f = String(v ?? "").trim().replace(/^"|"$/g, "");
   if (!f) return "";
   if (!isHost(ctx) || ctx.source === "chat") throw new AppError("Only the computer's owner can link a folder", 403);
   // an agent starting a new project may ask for the folder to be made
-  if (make && path.isAbsolute(f) && (ctx.source !== "agent" || allowedForAi(path.resolve(f)))) mkdirSync(f, { recursive: true });
+  if (make && path.isAbsolute(f) && (ctx.source !== "agent" || allowedForAi(realish(f)))) mkdirSync(f, { recursive: true });
   let real = "";
   try {
     if (statSync(f).isDirectory()) real = realpathSync(f);
@@ -150,6 +166,15 @@ function issueFields(ctx: Ctx, a: Args, proj: any, selfId = 0) {
 const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : String(v ?? "").split(",")).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
 
 /** Checks the optional project properties shared by create and update. */
+/** The issue prefix from the name, used when no abbreviation was given. */
+const autoKey = (name: string) => (name.replace(/[^a-z0-9]/gi, "").slice(0, 3) || "PRJ").toUpperCase();
+/** A project's own abbreviation for issue refs, e.g. BT-12: 2 to 6 uppercase letters or digits, unique here. */
+function projectKey(v: unknown, workspaceId: number, selfId = 0) {
+  const key = String(v ?? "").trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{1,5}$/.test(key)) throw new AppError("An abbreviation is 2 to 6 letters or digits, starting with a letter");
+  if (get("SELECT 1 FROM projects WHERE workspace_id=? AND key=? AND id<>?", workspaceId, key, selfId)) throw new AppError("Another project in this workspace already uses that abbreviation");
+  return key;
+}
 function projectFields(ctx: Ctx, a: Args, workspaceId: number, selfId = 0) {
   const f: Args = {};
   if (a.description !== undefined) f.description = String(a.description).slice(0, 20000);
@@ -247,7 +272,7 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
     const name = str(a.name, "Project name", 80);
     // agents and coding tools work inside the folder, so the computer's owner must choose one
     if (isHost(ctx) && ctx.source === "ui" && !String(a.folder ?? "").trim()) throw new AppError("Choose a project folder");
-    const key = (name.replace(/[^a-z0-9]/gi, "").slice(0, 3) || "PRJ").toUpperCase();
+    const key = String(a.key ?? "").trim() ? projectKey(a.key, Number(a.workspace_id)) : autoKey(name);
     const f = { name, key, folder: folder(ctx, a.folder, a.make_folder === true || a.make_folder === "true"), workspace_id: Number(a.workspace_id), ...projectFields(ctx, a, Number(a.workspace_id)) };
     const cols = Object.keys(f);
     const id = Number(run(`INSERT INTO projects(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`, ...Object.values(f) as any[]).lastInsertRowid);
@@ -261,6 +286,8 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
     const f = projectFields(ctx, a, p.workspace_id, p.id);
     if (a.folder !== undefined && folder(ctx, a.folder) !== p.folder) run("UPDATE projects SET ai_github=0 WHERE id=?", p.id);
     if (a.name !== undefined) f.name = str(a.name, "Project name", 80);
+    // an empty abbreviation falls back to the name, so older projects keep working when the field is cleared
+    if (a.key !== undefined) f.key = String(a.key ?? "").trim() ? projectKey(a.key, p.workspace_id, p.id) : autoKey(String(f.name ?? p.name));
     if (a.folder !== undefined && a.folder !== p.folder) {
       f.folder = folder(ctx, a.folder);
       if (!f.folder) throw new AppError("A project needs a folder");
@@ -319,6 +346,8 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
   create_issue: (ctx, a) => {
     const p = project(ctx, a.project_id);
     const f = issueFields(ctx, { ...a, title: a.title ?? "" }, p);
+    // a task created as done still gets its completion date
+    if (f.status === "done") f.done_at = get<{ t: string }>("SELECT CURRENT_TIMESTAMP AS t")!.t;
     return tx(() => {
       const num = get<{ n: number }>("UPDATE projects SET next_num=next_num+1 WHERE id=? RETURNING next_num-1 AS n", p.id)!.n;
       const cols = ["project_id", "num", "creator_id", ...Object.keys(f)];
@@ -394,7 +423,7 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
     }
     const p = project(ctx, a.project_id);
     log(ctx, p.id, "added a milestone");
-    return { id: Number(run("INSERT INTO milestones(project_id,name) VALUES(?,?)", p.id, str(a.name, "Name")).lastInsertRowid) };
+    return { id: Number(run("INSERT INTO milestones(project_id,name,done) VALUES(?,?,?)", p.id, str(a.name, "Name"), a.done === true || a.done === "true" ? 1 : 0).lastInsertRowid) };
   },
   delete_milestone: (ctx, a) => drop("milestones", owned(ctx, "milestones", a.id).id),
 
@@ -881,7 +910,7 @@ export const TOOLS = [
   tool("create_workspace", "Create a workspace", { name: s }, ["name"]),
   tool("list_members", "List workspace members", { workspace_id: n }, ["workspace_id"]),
   tool("list_projects", "List projects with ids and open issue counts", { workspace_id: n }),
-  tool("create_project", "Create a project. folder is a full path on the user's computer; make_folder true creates it", { workspace_id: n, name: s, folder: s, make_folder: { type: "boolean" }, category: { type: "string", enum: CATEGORIES }, icon: { type: "string", enum: ICONS }, summary: s, description: s, status: { type: "string", enum: PROJECT_STATUSES }, priority: fields.priority, lead_id: n, member_ids: s, start: s, target: s, labels: s, depends: { type: "string", description: "project ids, comma separated" } }, ["workspace_id", "name"]),
+  tool("create_project", "Create a project. folder is a full path on the user's computer; make_folder true creates it", { workspace_id: n, name: s, key: s, folder: s, make_folder: { type: "boolean" }, category: { type: "string", enum: CATEGORIES }, icon: { type: "string", enum: ICONS }, summary: s, description: s, status: { type: "string", enum: PROJECT_STATUSES }, priority: fields.priority, lead_id: n, member_ids: s, start: s, target: s, labels: s, depends: { type: "string", description: "project ids, comma separated" } }, ["workspace_id", "name"]),
   tool("list_videos", "YouTube project: list videos with stage, publish date and latest views", { project_id: n }, ["project_id"]),
   tool("get_video", "Get a video with script, view history and files", { id: n }, ["id"]),
   tool("save_video", "Create (project_id, title) or update (id) a video", { id: n, project_id: n, title: s, format: { type: "string", enum: FORMATS }, stage: { type: "string", enum: STAGES }, notes: s, script: s, description: s, tags: s, publish_date: { type: "string", description: "YYYY-MM-DD" }, url: { type: "string", description: "YouTube link once uploaded" } }),
@@ -918,7 +947,7 @@ export const TOOLS = [
   tool("save_release", "Create a release (project_id, name) or change one (id). Put an issue in it with update_issue release", { id: n, project_id: n, name: s, status: { type: "string", enum: RELEASE_STATUSES }, date: s, notes: s }),
   tool("add_attachment", "Show an image or video to the user. path is a file inside the project folder (png jpg gif webp mp3 wav m4a ogg mp4 webm mov)", { project_id: n, issue_id: n, video_id: n, marketing_id: n, path: s, caption: s, slot: { type: "string", description: "project asset: logo, icon, screenshot, banner, social, demo or other" } }, ["path"]),
   tool("list_attachments", "List images and videos of a project", { project_id: n }, ["project_id"]),
-  tool("update_project", "Update project properties", { id: n, channels: { type: "string", description: "extra marketing channels, comma separated" }, marketing_plan: s, channel_url: s, niche: s, audience: s, cadence: s, icon: { type: "string", enum: ICONS }, member_ids: s, depends: s, name: s, summary: s, description: s, status: { type: "string", enum: PROJECT_STATUSES }, priority: fields.priority, lead_id: n, start: s, target: s, labels: s }, ["id"]),
+  tool("update_project", "Update project properties", { id: n, key: s, channels: { type: "string", description: "extra marketing channels, comma separated" }, marketing_plan: s, channel_url: s, niche: s, audience: s, cadence: s, icon: { type: "string", enum: ICONS }, member_ids: s, depends: s, name: s, summary: s, description: s, status: { type: "string", enum: PROJECT_STATUSES }, priority: fields.priority, lead_id: n, start: s, target: s, labels: s }, ["id"]),
   tool("list_milestones", "List project milestones", { project_id: n }, ["project_id"]),
   tool("save_milestone", "Create a milestone (project_id, name) or change one (id, name, done)", { id: n, project_id: n, name: s, done: { type: "boolean" } }),
   tool("add_update", "Post a project update", { project_id: n, body: s, health: { type: "string", enum: HEALTH } }, ["project_id", "body"]),

@@ -1,6 +1,6 @@
-# Connect your AI tool to Maintain
+# Connect your AI tool to BayesTrack
 
-Run Maintain, open **Settings → AI agents**, generate a token, and use it in place of `YOUR_TOKEN`.
+Run BayesTrack, open **Settings → AI agents**, generate a token, and use it in place of `YOUR_TOKEN`.
 
 | Tool | File |
 | --- | --- |
@@ -17,9 +17,9 @@ Run Maintain, open **Settings → AI agents**, generate a token, and use it in p
 
 ## Claude Code plugin
 
-Set `MAINTAIN_TOKEN` in your environment, then in Claude Code:
+Set `BAYESTRACK_TOKEN` in your environment, then in Claude Code:
 
 ```
 /plugin marketplace add <path or GitHub repo of this project>
-/plugin install maintain@maintain
+/plugin install bayestrack@bayestrack
 ```

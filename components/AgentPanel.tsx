@@ -16,7 +16,7 @@ import AgentAvatar from "@/components/ui/agent-avatar";
 import { Voice } from "./ComposerExtras";
 import { AGENTS, ContextList, FileInput, ModelChips, readAttachment, useChoice, type Attach } from "./Compose";
 import { ConnectButton } from "./Work";
-import { Badge, FileBadge, Icon, Logo, Picker, Maintain, StatusIcon, sure, toast, useStored } from "./ui";
+import { Badge, FileBadge, Icon, Logo, Picker, BayesTrack, StatusIcon, sure, toast, useStored } from "./ui";
 
 export type ChatIssue = { id: number; ref: string; title: string };
 type Run = { id: number; agent: string; model: string; status: string; output: string; created: string; branch: string };
@@ -195,7 +195,7 @@ export function AgentPanel({ ctx, projectId, issue, first, persona, custom, scre
 
   return (
     <aside className={full ? `relative flex h-full min-w-0 flex-1 flex-col overflow-hidden ${blank ? "justify-center" : ""}` : "side-chat my-2 mr-2 flex w-[26rem] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel"}>
-      {blank && !who && <Maintain size={200} state={text ? "thinking" : "idle"} className="mx-auto mb-2" />}
+      {blank && !who && <BayesTrack size={200} state={text ? "thinking" : "idle"} className="mx-auto mb-2" />}
       {blank && who && (
         <div className="mb-6 flex flex-col items-center gap-2 px-4 text-center">
           {mascot}
@@ -226,7 +226,7 @@ export function AgentPanel({ ctx, projectId, issue, first, persona, custom, scre
         <ChatContainerContent className={`gap-4 p-4 ${full ? "mx-auto max-w-3xl" : ""}`}>
           {!turns.length && !runs.length && (
             <div className="space-y-3 py-6 text-center">
-              <Maintain size={130} state={busy ? "working" : "idle"} className="mx-auto" />
+              <BayesTrack size={130} state={busy ? "working" : "idle"} className="mx-auto" />
               <p className="text-mut">Ask {who?.name ?? AGENTS[agent]} anything about this project.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {suggestions.map((s) => <PromptSuggestion key={s} size="sm" onClick={() => send(s)}>{s}</PromptSuggestion>)}

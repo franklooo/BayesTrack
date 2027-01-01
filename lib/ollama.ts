@@ -33,7 +33,7 @@ export async function triage(issueId: number) {
 
 /** An update for the inbox: written at once, then reworded by Ollama if it is running. */
 export function notice(issueId: number, userId: number, text: string) {
-  const id = Number(run("INSERT INTO comments(issue_id,user_id,source,body) VALUES(?,?,'maintain',?)", issueId, userId, text).lastInsertRowid);
+  const id = Number(run("INSERT INTO comments(issue_id,user_id,source,body) VALUES(?,?,'bayestrack',?)", issueId, userId, text).lastInsertRowid);
   const about = all<{ title: string; description: string }>("SELECT title, description FROM issues WHERE id=?", issueId)[0];
   void say(`Write a two sentence friendly project update. Facts: ${text}. Task: ${about.title}. ${about.description.slice(0, 500)}\nReply with only the update.`)
     .then((better) => { if (better) run("UPDATE comments SET body=? WHERE id=?", better.slice(0, 600), id); });

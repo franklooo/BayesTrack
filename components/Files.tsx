@@ -29,7 +29,7 @@ function Tree({ projectId, path, version, changes, current, filter, pick, onErro
   useEffect(() => { rpc("list_files", { project_id: projectId, path }).then(setItems).catch(onError); }, [projectId, path, version]);
   if (!items) return <p className="animate-pulse px-3 py-1 text-xs text-ash">Loading...</p>;
   // the filter narrows what is loaded; folders stay so you can look inside them
-  const shown = items.filter((e) => e.name !== ".maintain-uploads").filter((e) => e.dir || e.name.toLowerCase().includes(filter.toLowerCase())).sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
+  const shown = items.filter((e) => e.name !== ".bayestrack-uploads").filter((e) => e.dir || e.name.toLowerCase().includes(filter.toLowerCase())).sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
   if (!shown.length) return path ? <p className="px-3 py-1 text-xs text-ash">{filter ? "No match" : "Empty folder"}</p> : <Empty small kind={filter ? "results" : "files"} text={filter ? "No results found" : "No files yet"} />;
   return (
     <ul className={path ? "ml-3.5 border-l border-line pl-1" : ""}>

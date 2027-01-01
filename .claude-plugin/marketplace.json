@@ -1,13 +1,13 @@
 {
-  "name": "maintain",
+  "name": "bayestrack",
   "owner": {
-    "name": "Maintain contributors"
+    "name": "BayesTrack contributors"
   },
   "plugins": [
     {
-      "name": "maintain",
+      "name": "bayestrack",
       "source": "./plugins/claude-code",
-      "description": "Manage your Maintain projects from Claude Code"
+      "description": "Manage your BayesTrack projects from Claude Code"
     }
   ]
 }

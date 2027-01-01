@@ -1,4 +1,5 @@
 "use client";
+import { t, tf } from "./i18n";
 import { useEffect, useState } from "react";
 import { PRIORITY, PROJECT_STATUS, rpc, shortDate, type Ctx, type Issue, type Project } from "./api";
 import { Empty, Icon, Mark, Picker, StatusIcon, useStored, sure } from "./ui";
@@ -25,17 +26,17 @@ export function Dashboard({ ctx, name, open, create, canDelete, cardsOnly, icon,
   }
   const sum = (k: "open" | "done" | "bugs" | "overdue") => ctx.projects.reduce((n, p) => n + p[k], 0);
   const stats: [string, number, string][] = [
-    ["Projects", ctx.projects.length, "text-fg"], ["Open issues", sum("open"), "text-fg"], ["Done", sum("done"), "text-green"],
-    ["Open bugs", sum("bugs"), sum("bugs") ? "text-coral" : "text-fg"], ["Overdue", sum("overdue"), sum("overdue") ? "text-coral" : "text-fg"],
+    [t("Projects"), ctx.projects.length, "text-fg"], [t("Open issues"), sum("open"), "text-fg"], [t("Done"), sum("done"), "text-green"],
+    [t("Open bugs"), sum("bugs"), sum("bugs") ? "text-coral" : "text-fg"], [t("Overdue"), sum("overdue"), sum("overdue") ? "text-coral" : "text-fg"],
   ];
   return (
     <Page>
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-[-0.012em]">{cardsOnly ? "Projects" : <>{icon && <span className="mr-2 inline-flex align-middle"><Mark icon={icon} size={26} /></span>}{name}</>}</h2>
-          <p className="text-mut">{cardsOnly ? `All projects in ${name}` : `Everything in this workspace · ${ctx.members.length} ${ctx.members.length === 1 ? "member" : "members"}`}</p>
+          <h2 className="text-2xl font-semibold tracking-[-0.012em]">{cardsOnly ? t("Projects") : <>{icon && <span className="mr-2 inline-flex align-middle"><Mark icon={icon} size={26} /></span>}{name}</>}</h2>
+          <p className="text-mut">{cardsOnly ? tf("All projects in {name}", { name }) : tf(ctx.members.length === 1 ? "Everything in this workspace · {n} member" : "Everything in this workspace · {n} members", { n: ctx.members.length })}</p>
         </div>
-        <button className="btn" onClick={create}>New project</button>
+        <button className="btn" onClick={create}>{t("New project")}</button>
       </div>
       <div className={`grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 ${cardsOnly ? "hidden" : ""}`}>
         {stats.map(([label, n, color]) => (
@@ -43,32 +44,32 @@ export function Dashboard({ ctx, name, open, create, canDelete, cardsOnly, icon,
         ))}
       </div>
       {!cardsOnly && <Attention issues={issues ?? []} open={openIssue!} />}
-      {!cardsOnly && <Title>Projects</Title>}
+      {!cardsOnly && <Title>{t("Projects")}</Title>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-4">
         {ctx.projects.map((p) => {
           const percent = p.total ? Math.round((p.done / p.total) * 100) : 0;
           return (
             <div key={p.id} className="group relative overflow-hidden rounded-2xl border border-line bg-bg transition hover:-translate-y-0.5 hover:border-smoke hover:shadow-card">
               <Picker title="Project options" className="iconbtn absolute top-3 right-3" trigger={<Icon name="dots" />} onPick={(v) => choose(p, String(v))}
-                options={[["overview", "Open", <Icon key="o" name="box" />], ["settings", "Settings", <Icon key="s" name="filter" />], ...(canDelete ? [["delete", "Delete project", <Icon key="d" name="trash" />] as [string, string, React.ReactNode]] : [])]} />
+                options={[["overview", t("Open"), <Icon key="o" name="box" />], ["settings", t("Settings"), <Icon key="s" name="filter" />], ...(canDelete ? [["delete", t("Delete project"), <Icon key="d" name="trash" />] as [string, string, React.ReactNode]] : [])]} />
               <button onClick={() => open(p.id)} className="block w-full cursor-pointer p-5 text-left">
                 <span className="grid size-11 place-items-center rounded-xl bg-violet/15 text-violet"><Mark icon={p.icon} size={24} /></span>
                 <span className="mt-3 block truncate text-base font-semibold text-fg">{p.name}</span>
-                <span className="mt-0.5 line-clamp-1 text-mut">{p.summary || p.folder || "No folder yet"}</span>
+                <span className="mt-0.5 line-clamp-1 text-mut">{p.summary || p.folder || t("No folder yet")}</span>
                 <span className="mt-3 flex flex-wrap gap-1">
                   <span className="pill">{PROJECT_STATUS[p.status]}</span>
                   {p.priority > 0 && <span className="pill">{PRIORITY[p.priority]}</span>}
-                  {p.overdue > 0 && <span className="pill bg-coral/15 text-coral">{p.overdue} overdue</span>}
+                  {p.overdue > 0 && <span className="pill bg-coral/15 text-coral">{tf("{n} overdue", { n: p.overdue })}</span>}
                 </span>
                 <span className="mt-4 grid grid-cols-3 border-t border-line pt-3">
-                  {([["Open", p.open], ["Done", p.done], ["Bugs", p.bugs]] as const).map(([label, n]) => <span key={label}><span className="block text-lg font-medium text-fg">{n}</span><span className="text-xs text-mut">{label}</span></span>)}
+                  {([["Open issues", p.open], ["Done", p.done], ["Bugs", p.bugs]] as const).map(([label, n]) => <span key={label}><span className="block text-lg font-medium text-fg">{n}</span><span className="text-xs text-mut">{t(label)}</span></span>)}
                 </span>
                 <span className="mt-3 flex items-center gap-2"><progress className="flex-1" value={p.done} max={p.total || 1} /><span className="text-xs text-mut">{percent}%</span></span>
               </button>
             </div>
           );
         })}
-        <button onClick={create} className="grid min-h-40 cursor-pointer place-items-center rounded-2xl border border-dashed border-line text-mut hover:border-smoke hover:text-fg">+ New project</button>
+        <button onClick={create} className="grid min-h-40 cursor-pointer place-items-center rounded-2xl border border-dashed border-line text-mut hover:border-smoke hover:text-fg">{t("+ New project")}</button>
       </div>
     </Page>
   );

@@ -1,6 +1,6 @@
 {
   "servers": {
-    "maintain": {
+    "bayestrack": {
       "type": "http",
       "url": "http://localhost:4321/api/mcp",
       "headers": {

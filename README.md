@@ -1,21 +1,21 @@
-# Maintain
+# BayesTrack
 
 An open-source, local-first alternative to Linear and Plane, with AI agents built in. Your projects, tasks and documents stay in a SQLite database on your own computer.
 
 > Online AI models (Claude, Antigravity, OpenCode) still receive what you send them. For fully local AI, use Ollama.
 
-![Maintain home screen](docs/screenshots/home.png)
+![BayesTrack home screen](docs/screenshots/home.png)
 
 ## Quick start
 
 Needs [Node.js 24+](https://nodejs.org) and git.
 
 ```bash
-npx github:Rupesh9369/maintain           # first run installs and builds, later runs start at once
-npx github:Rupesh9369/maintain --app     # opens in its own window, like a desktop app
+npx github:franklooo/BayesTrack           # first run installs and builds, later runs start at once
+npx github:franklooo/BayesTrack --app     # opens in its own window, like a desktop app
 ```
 
-Data goes to `~/.maintain`. Use `--port 5000` to change the port.
+Data goes to `~/.bayestrack`. Use `--port 5000` to change the port.
 
 From a clone:
 
@@ -37,7 +37,7 @@ npm run demo
 
 | Email | Password |
 | --- | --- |
-| `demo@maintain.local` | `maintain-demo-123` |
+| `demo@bayestrack.local` | `bayestrack-demo-123` |
 
 On your own computer no login is needed: the app opens as its owner. This applies to `npm start`, `npm run dev`, `start.bat` and `npx`, which listen on this computer only. Started any other way, from `start-phone`, or with `APP_HOSTS` or `REQUIRE_LOGIN=1` set, the app asks for the password.
 
@@ -193,7 +193,7 @@ It creates a sample workspace and project. **The password is public**, so use it
 
 | Tool | What to do |
 | --- | --- |
-| Claude Code, Antigravity, OpenCode | Install the CLI and sign in. Maintain uses your own login. |
+| Claude Code, Antigravity, OpenCode | Install the CLI and sign in. BayesTrack uses your own login. |
 | Ollama | Install from [ollama.com](https://ollama.com), then download models in the app. `nomic-embed-text` enables search by meaning. |
 | Voice | Python with `faster-whisper`, plus `ffmpeg`. `WHISPER_MODEL` picks the model (default `small`). |
 | GitHub | `gh auth login` |
@@ -227,3 +227,5 @@ Code lives in `app/` (routes and the single page), `components/` (screens) and `
 ## License
 
 [MIT](LICENSE)
+
+BayesTrack is inspired by [Maintain](https://github.com/Rupesh9369/maintain) by Rupesh Sharma, recommended by Grok Bot, and is a fork of it; the original copyright notice is kept in the license.

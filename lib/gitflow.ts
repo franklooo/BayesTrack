@@ -60,7 +60,7 @@ export async function openTree(folder: string, runId: number) {
   if (!(await isRepo(folder))) throw new AppError("A safe run needs a git repository with at least one commit");
   const inside = (await git(folder, ["rev-parse", "--show-prefix"])).trim();
   const base = (await git(folder, ["rev-parse", "HEAD"])).trim();
-  const branch = `maintain/run-${runId}-${Date.now().toString(36)}`;
+  const branch = `bayestrack/run-${runId}-${Date.now().toString(36)}`;
   mkdirSync(path.dirname(treeOf(runId)), { recursive: true });
   await git(folder, ["worktree", "add", "-b", branch, treeOf(runId), "HEAD"]);
   run("UPDATE runs SET branch=?, base=? WHERE id=?", branch, base, runId);
@@ -70,7 +70,7 @@ export async function openTree(folder: string, runId: number) {
 /** Commits what the agent did on its branch, so it can be compared and merged. */
 export async function sealTree(runId: number) {
   await git(treeOf(runId), ["add", "-A"]);
-  await git(treeOf(runId), ["-c", "user.name=Maintain AI", "-c", "user.email=ai@maintain.local", "commit", "--allow-empty", "--no-verify", "-m", `AI run ${runId}`]);
+  await git(treeOf(runId), ["-c", "user.name=BayesTrack AI", "-c", "user.email=ai@bayestrack.local", "commit", "--allow-empty", "--no-verify", "-m", `AI run ${runId}`]);
 }
 
 async function dropTree(folder: string, runId: number, branch: string) {
