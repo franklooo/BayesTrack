@@ -670,7 +670,7 @@ export const actions: Record<string, (ctx: Ctx, a: Args) => unknown> = {
     const name = str(a.name, "Release name", 100);
     if (get("SELECT 1 FROM releases WHERE project_id=? AND name=?", p.id, name)) throw new AppError("That release already exists");
     log(ctx, p.id, `planned release ${name}`);
-    return { id: Number(run("INSERT INTO releases(project_id,name,date,notes) VALUES(?,?,?,?)", p.id, name, date(a.date, "date"), String(a.notes ?? "").slice(0, 20000)).lastInsertRowid) };
+    return { id: Number(run("INSERT INTO releases(project_id,name,status,date,notes) VALUES(?,?,?,?,?)", p.id, name, a.status === undefined ? "planned" : oneOf(a.status, RELEASE_STATUSES, "status"), a.date === undefined ? "" : date(a.date, "date"), String(a.notes ?? "").slice(0, 20000)).lastInsertRowid) };
   },
   delete_release: (ctx, a) => drop("releases", owned(ctx, "releases", a.id).id),
 
