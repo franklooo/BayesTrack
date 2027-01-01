@@ -40,7 +40,7 @@
     "use-stick-to-bottom": "^1.1.6"
   },
   "version": "0.1.0",
-  "description": "Local-first project manager with AI agents and MCP",
+  "description": "A first-principles engineering workbench for vibe coding \u2014 local-first project management with AI agents and MCP",
   "license": "MIT",
   "repository": {
     "type": "git",
