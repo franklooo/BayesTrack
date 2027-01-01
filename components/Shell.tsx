@@ -151,7 +151,7 @@ export function SettingsSidebar({ width, tab, open, back }: { width: number; tab
 
 export const PROJECT_PAGES: [string, [string, string, IconName][]][] = [
   ["", [["overview", "Overview", "home"], ["ask", "Ask", "chat"], ["assets", "Assets", "display"], ["stack", "Stack & features", "box"], ["issues", "All issues", "issues"]]],
-  ["Work", [["github", "GitHub", "link"], ["pulls", "Pull requests", "review"], ["planning", "Planning", "calendar"], ["roadmap", "Roadmap", "views"], ["insights", "Insights", "display"], ["todo", "To do", "compose"], ["features", "Features", "bolt"], ["errors", "Errors", "inbox"], ["backlog", "Backlog", "views"], ["reviews", "Reviews", "review"], ["releases", "Releases", "play"], ["debt", "Tech debt", "tag"], ["security", "Security", "filter"], ["done", "Done", "issues"], ["cancelled", "Cancelled", "close"]]],
+  ["Work", [["github", "GitHub", "link"], ["pulls", "Pull requests", "review"], ["planning", "Planning", "calendar"], ["roadmap", "Roadmap", "views"], ["checklist", "Checklist", "compose"], ["insights", "Insights", "display"], ["todo", "To do", "compose"], ["features", "Features", "bolt"], ["errors", "Errors", "inbox"], ["backlog", "Backlog", "views"], ["reviews", "Reviews", "review"], ["releases", "Releases", "play"], ["debt", "Tech debt", "tag"], ["security", "Security", "filter"], ["done", "Done", "issues"], ["cancelled", "Cancelled", "close"]]],
   ["Manage", [["chat", "Chat", "chat"], ["agents", "Agents", "members"], ["automations", "Automations", "bolt"], ["documents", "Documents", "doc"]]],
   ["Code", [["files", "Files", "code"], ["settings", "Settings", "dots"]]],
   ["Grow", [["marketing", "Marketing", "bolt"]]],

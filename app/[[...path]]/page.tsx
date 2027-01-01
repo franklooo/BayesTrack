@@ -36,6 +36,7 @@ import { Cancelled, RiskBoard, StackPage } from "@/components/Project360";
 import { Changelog, Planning } from "@/components/Planning";
 import { PullRequests } from "@/components/PullRequests";
 import { LaunchChecklist } from "@/components/LaunchChecklist";
+import { ChecklistCard, ChecklistPage } from "@/components/Checklists";
 import { Marketing, Planner } from "@/components/Marketing";
 import { CustomizeSidebar, DEFAULT_SIDEBAR, pagesFor, ProjectSidebar, SETTINGS, SettingsSidebar, Rail, Sidebar, type Section , type Sub } from "@/components/Shell";
 import { Empty, Icon, Loading, Mark, Picker, confetti, BayesTrack, Resizer, Toasts, sure, toast, useStored } from "@/components/ui";
@@ -332,7 +333,7 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
   const needsFolder = !!project && !project.folder;
   const list = project ? (tab === "viewed" ? LISTS.issues : LISTS[tab]) : undefined;
   const showsActivity = (view === "issues" && issueTab === "activity") || (!!project && tab === "activity");
-  const ownPage = !!project && (tab === "debt" || tab === "cancelled" || tab === "security" || tab === "planning" || tab === "roadmap" || tab === "insights" || tab === "ask");
+  const ownPage = !!project && (tab === "debt" || tab === "cancelled" || tab === "security" || tab === "planning" || tab === "roadmap" || tab === "checklist" || tab === "insights" || tab === "ask");
   const showsIssues = !needsFolder && !showsActivity && !ownPage && (!!list || view === "issues" || view === "trash");
   const parked = layout !== "board" && layout !== "calendar" && ["todo", "errors", "features"].includes(tab);
   const listed = issues.filter((i) => (!(project && tab === "issues") || ((!filter.status || i.status === filter.status) && (!filter.priority || i.priority === Number(filter.priority)) && (!filter.type || i.type === filter.type))) && (!parked || !["in_review", "canceled"].includes(i.status)) && (!project || i.project_id === project.id) && (!type || i.type === type) && (!list || (list[0](i) && (!list[2] || layout !== "list" || i.status === list[2]))));
@@ -623,11 +624,13 @@ function App({ user, logout }: { user: { id: number; name: string; email: string
                     </>
                   )}
                   {!youtube && tab === "overview" && <StackPage key={`sum-${project.id}`} summary ctx={ctx} project={project} ask={(first) => openChat({ first })} goto={() => openTab("stack")} />}
+                  {!youtube && tab === "overview" && <ChecklistCard key={`cl-${project.id}`} ctx={ctx} project={project} goto={() => openTab("checklist")} />}
                   {!youtube && tab === "overview" && <div className="mx-auto flex max-w-5xl justify-end px-6 pt-3"><button className="chipbtn" onClick={() => openTab("activity")}>Activity</button></div>}
                   {!youtube && tab === "overview" && <ProjectOverview ctx={ctx} project={project} seeActivity={() => openTab("activity")} goto={openTab} top={!project.connected && <ConnectButton big ctx={ctx} project={project} notify={setNotice} />} />}
                   {tab === "chat" && <AgentRoom key={`${project.id}-chat`} ctx={ctx} projectId={project.id} id="chat" agents={subs.agents} openAgent={openTab} notify={setNotice} close={() => openTab("overview")} />}
                   {tab === "assets" && <Assets key={project.id} ctx={ctx} project={project} ask={(first) => openChat({ first })} />}
                   {tab === "roadmap" && <Roadmap key={project.id} ctx={ctx} project={project} issues={issues.filter((i) => i.project_id === project.id)} open={setOpenId} />}
+                  {tab === "checklist" && <ChecklistPage key={project.id} ctx={ctx} project={project} open={setOpenId} />}
                   {tab === "ask" && <AskProject key={project.id} ctx={ctx} project={project} open={setOpenId} goto={openTab} />}
                   {tab === "insights" && <Insights ctx={ctx} project={project} issues={issues.filter((i) => i.project_id === project.id)} />}
                   {tab === "stack" && <StackPage key={project.id} ctx={ctx} project={project} ask={(first) => openChat({ first })} />}
