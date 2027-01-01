@@ -1,8 +1,10 @@
 # BayesTrack
 
-**A first-principles engineering workbench for vibe coding.** Local-first project management with AI
-agents and MCP built in — your projects, tasks, docs and notes stay in a single SQLite file on your
-own computer. No account, no cloud, no telemetry.
+**A first-principles engineering workbench for vibe coding.** Projects, tasks, docs and AI agents in
+one place — planned and reviewed from first principles instead of by piling on features.
+
+Local-first: everything lives in a single SQLite file on your own computer. No account, no cloud,
+no telemetry.
 
 [![CI](https://github.com/franklooo/BayesTrack/actions/workflows/ci.yml/badge.svg)](https://github.com/franklooo/BayesTrack/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/franklooo/BayesTrack)](https://github.com/franklooo/BayesTrack/releases)
